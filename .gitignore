@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# prisma
+/prisma/migrations/dev.db*
+/prisma/*.db
+/prisma/*.db-journal
+
+# supabase
+.supabase/
