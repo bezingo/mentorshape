@@ -76,7 +76,7 @@ export default function OrganizationLoginPage() {
       console.error('Organization login error:', error)
       setNotification({
         type: 'error',
-        message: error.message || 'Authentication failed'
+        message: error instanceof Error ? error.message : 'Authentication failed'
       })
     }
   }
@@ -214,7 +214,7 @@ export default function OrganizationLoginPage() {
                 <div className="flex-1">
                   <h3 className="text-sm font-semibold text-blue-800">Magic Link Authentication</h3>
                   <p className="text-xs text-blue-700 mt-1">
-                    We'll send a secure login link to your organization admin email address.
+                      We&apos;ll send a secure login link to your organization admin email address.
                   </p>
                 </div>
               </div>
@@ -265,7 +265,7 @@ export default function OrganizationLoginPage() {
                     } catch (error) {
                       setNotification({
                         type: 'error',
-                        message: `Token verification failed: ${error.message}`
+                        message: `Token verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`
                       })
                     } finally {
                       setIsVerifyingToken(false)

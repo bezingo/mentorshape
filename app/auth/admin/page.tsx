@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Brain, Shield, Lock, Key, AlertTriangle, Mail } from 'lucide-react'
+import { Brain, Shield, Key, AlertTriangle, Mail } from 'lucide-react'
 import { 
   adminLoginSchema, 
   type AdminLoginFormData 
@@ -120,7 +120,7 @@ export default function AdminLoginPage() {
       console.error('Admin login error:', error)
       setNotification({
         type: 'error',
-        message: error.message || 'Authentication failed'
+        message: error instanceof Error ? error.message : 'Authentication failed'
       })
     }
   }
@@ -272,7 +272,7 @@ export default function AdminLoginPage() {
                 <div className="flex-1">
                   <h3 className="text-sm font-semibold text-blue-800">Magic Link Authentication</h3>
                   <p className="text-xs text-blue-700 mt-1">
-                    We'll send a secure login link to your admin email address.
+                      We&apos;ll send a secure login link to your admin email address.
                   </p>
                 </div>
               </div>
@@ -307,10 +307,10 @@ export default function AdminLoginPage() {
                         })
                         
                         if (error) {
-                          setNotification({
-                            type: 'error',
-                            message: `Token verification failed: ${error.message}`
-                          })
+                        setNotification({
+                          type: 'error',
+                          message: `Token verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+                        })
                         } else {
                           setNotification({
                             type: 'success',
@@ -323,7 +323,7 @@ export default function AdminLoginPage() {
                       } catch (error) {
                         setNotification({
                           type: 'error',
-                          message: `Token verification failed: ${error.message}`
+                          message: `Token verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`
                         })
                       } finally {
                         setIsVerifyingToken(false)

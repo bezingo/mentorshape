@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import Link from 'next/link'
-import { Brain, Building2, Users, CreditCard, ArrowLeft, ArrowRight, Mail, User } from 'lucide-react'
+import { Brain, Building2, CreditCard, ArrowLeft, ArrowRight, Mail, User } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { OAuthButtons } from '@/features/auth/components/desktop/oauth-buttons'
 import { z } from 'zod'
@@ -29,15 +29,15 @@ const personalStepSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
 })
 
-const planStepSchema = z.object({
-  planType: z.enum(['free-trial', 'starter', 'professional', 'enterprise']),
-  billingInterval: z.enum(['monthly', 'yearly']),
-})
+// const planStepSchema = z.object({
+//   planType: z.enum(['free-trial', 'starter', 'professional', 'enterprise']),
+//   billingInterval: z.enum(['monthly', 'yearly']),
+// })
 
 type AuthStepData = z.infer<typeof authStepSchema>
 type CompanyStepData = z.infer<typeof companyStepSchema>
 type PersonalStepData = z.infer<typeof personalStepSchema>
-type PlanStepData = z.infer<typeof planStepSchema>
+type PlanStepData = { planType: 'free-trial' | 'starter' | 'professional' | 'enterprise', billingInterval: 'monthly' | 'yearly' }
 
 // Industries and countries (simplified for now)
 const INDUSTRIES = [
@@ -83,8 +83,8 @@ const SUBSCRIPTION_PLANS = [
 export default function OrganizationSignupPage() {
   const [currentStep, setCurrentStep] = useState(1)
   const [authMethod, setAuthMethod] = useState<'oauth' | 'magic-link'>('magic-link')
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [userSession, setUserSession] = useState<any>(null)
+  // const [isAuthenticated, setIsAuthenticated] = useState(false)
+  // const [userSession, setUserSession] = useState<unknown>(null)
   
   // Magic link states
   const [magicLinkSent, setMagicLinkSent] = useState(false)
@@ -115,10 +115,10 @@ export default function OrganizationSignupPage() {
     resolver: zodResolver(personalStepSchema),
   })
 
-  const planForm = useForm<PlanStepData>({
-    resolver: zodResolver(planStepSchema),
-    defaultValues: planData
-  })
+  // const planForm = useForm<PlanStepData>({
+  //   resolver: zodResolver(planStepSchema),
+  //   defaultValues: planData
+  // })
 
   // Auto-dismiss notifications
   useEffect(() => {
@@ -154,7 +154,7 @@ export default function OrganizationSignupPage() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: error.message || 'Authentication failed'
+        message: error instanceof Error ? error.message : 'Authentication failed'
       })
     }
   }
@@ -183,18 +183,18 @@ export default function OrganizationSignupPage() {
             type: 'success',
             message: 'Authentication successful! Continue with company setup...'
           })
-          setIsAuthenticated(true)
-          setUserSession(session)
+          // setIsAuthenticated(true)
+          // setUserSession(session)
           setAuthData({ email: sentToEmail })
           setTimeout(() => {
             setCurrentStep(2)
           }, 1500)
         }
-      } catch (error) {
-        setNotification({
-          type: 'error',
-          message: `Token verification failed: ${error.message}`
-        })
+        } catch (error) {
+          setNotification({
+            type: 'error',
+            message: `Token verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+          })
       } finally {
         setIsVerifyingToken(false)
       }
@@ -314,7 +314,7 @@ export default function OrganizationSignupPage() {
               <div className="text-center mb-6">
                 <Mail className="h-12 w-12 text-blue-600 mx-auto mb-4" />
                 <h2 className="text-2xl font-bold text-gray-900">Verify Your Email</h2>
-                <p className="text-gray-600">Choose how you'd like to authenticate your organization admin account</p>
+                <p className="text-gray-600">Choose how you&apos;d like to authenticate your organization admin account</p>
               </div>
 
               {/* Auth Method Selection */}
@@ -378,7 +378,7 @@ export default function OrganizationSignupPage() {
                         <div className="flex-1">
                           <h3 className="text-sm font-semibold text-blue-800">Magic Link Authentication</h3>
                           <p className="text-xs text-blue-700 mt-1">
-                            We'll send a secure verification link to create your organization account.
+                            We&apos;ll send a secure verification link to create your organization account.
                           </p>
                         </div>
                       </div>
@@ -463,7 +463,7 @@ export default function OrganizationSignupPage() {
               <div className="text-center mb-6">
                 <Building2 className="h-12 w-12 text-blue-600 mx-auto mb-4" />
                 <h2 className="text-2xl font-bold text-gray-900">Tell us about your company</h2>
-                <p className="text-gray-600">We'll use this information to customize your experience</p>
+                <p className="text-gray-600">We&apos;ll use this information to customize your experience</p>
               </div>
 
               <form onSubmit={companyForm.handleSubmit((data) => {
@@ -657,7 +657,7 @@ export default function OrganizationSignupPage() {
               <div className="text-center mb-6">
                 <CreditCard className="h-12 w-12 text-blue-600 mx-auto mb-4" />
                 <h2 className="text-2xl font-bold text-gray-900">Choose your plan</h2>
-                <p className="text-gray-600">Start with a free trial or select a plan that fits your organization's needs</p>
+                <p className="text-gray-600">Start with a free trial or select a plan that fits your organization&apos;s needs</p>
               </div>
 
               {/* Free Trial Callout */}
@@ -721,7 +721,7 @@ export default function OrganizationSignupPage() {
                   return (
                     <div
                       key={plan.id}
-                      onClick={() => setPlanData(prev => ({ ...prev, planType: plan.id as any }))}
+                      onClick={() => setPlanData(prev => ({ ...prev, planType: plan.id as 'free-trial' | 'starter' | 'professional' | 'enterprise' }))}
                       className={`relative p-6 rounded-xl border-2 cursor-pointer transition-all ${
                         isSelected
                           ? 'border-blue-500 bg-blue-50'
@@ -823,7 +823,7 @@ export default function OrganizationSignupPage() {
                       
                       // TODO: Submit to API
                       
-                    } catch (error) {
+                    } catch {
                       setNotification({
                         type: 'error',
                         message: 'Failed to create organization account'

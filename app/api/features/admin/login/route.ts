@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { createSupabaseAdminClient } from '@/features/auth/lib/supabase'
 import { prisma } from '@/lib/prisma'
 import { adminLoginSchema } from '@/features/admin/validations/admin-schemas'
 import { headers } from 'next/headers'
