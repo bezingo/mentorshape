@@ -35,6 +35,8 @@ function CallbackContent() {
             .eq('id', data.session.user.id)
             .single()
 
+          let currentProfile = profile
+
           if (!profile) {
             // Create profile with user type
             const profileData = {
@@ -51,26 +53,34 @@ function CallbackContent() {
                 : null,
             }
 
-            const { error: profileError } = await supabase
+            const { data: newProfile, error: profileError } = await supabase
               .from('profiles')
               .insert([profileData])
+              .select()
+              .single()
 
             if (profileError) {
               console.error('Profile creation error:', profileError)
               // Continue anyway, profile might be created by trigger
+            } else {
+              currentProfile = newProfile
             }
           }
 
           setStatus('success')
           setMessage('Successfully signed in! Redirecting...')
           
-          // Redirect based on user role/type
+          // Redirect based on user role/type - use currentProfile which is up to date
           setTimeout(() => {
-            if (profile?.role === 'admin') {
+            console.log('Redirecting user with profile:', currentProfile)
+            if (currentProfile?.role === 'admin') {
+              console.log('Admin user detected, redirecting to admin dashboard')
               router.push('/admin/dashboard')
-            } else if (profile?.user_type === 'org_admin') {
+            } else if (currentProfile?.user_type === 'org_admin') {
+              console.log('Org admin detected, redirecting to org dashboard')
               router.push('/organization/dashboard')
             } else {
+              console.log('Regular user detected, redirecting to user dashboard')
               router.push('/dashboard')
             }
           }, 2000)

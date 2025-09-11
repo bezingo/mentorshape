@@ -14,35 +14,10 @@ interface SignupFormProps {
 }
 
 export function SignupForm({ initialIntent }: SignupFormProps) {
-  const { signUp, signInWithMagicLink, loading, error } = useAuth()
-  const [authMethod, setAuthMethod] = useState<'oauth' | 'email' | 'magic-link'>('oauth')
+  const { loading, error } = useAuth()
   const [userType, setUserType] = useState<'mentee' | 'mentor' | 'both'>(initialIntent || 'mentee')
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    watch,
-  } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema),
-  })
-
-  const onSubmit = async (data: SignupFormData) => {
-    try {
-      if (authMethod === 'magic-link') {
-        await signInWithMagicLink(data.email)
-        // Show success message
-      } else {
-        await signUp({
-          email: data.email,
-          password: data.password,
-          fullName: data.fullName,
-        })
-      }
-    } catch (error) {
-      // Error handled by auth provider
-    }
-  }
+  // No form needed for social-only signup
 
   const getRoleInfo = (type: 'mentee' | 'mentor' | 'both') => {
     switch (type) {
@@ -103,55 +78,26 @@ export function SignupForm({ initialIntent }: SignupFormProps) {
         </div>
       )}
 
-      {/* Auth Method Selection */}
-      <div className="flex rounded-lg bg-gray-100 p-1">
-        <button
-          onClick={() => setAuthMethod('oauth')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            authMethod === 'oauth'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Social Login
-        </button>
-        <button
-          onClick={() => setAuthMethod('email')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            authMethod === 'email'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Email & Password
-        </button>
-        <button
-          onClick={() => setAuthMethod('magic-link')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            authMethod === 'magic-link'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Magic Link
-        </button>
-      </div>
 
       {/* Error Display */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
           <p className="text-red-600 text-sm">{error}</p>
         </div>
       )}
 
-      {/* OAuth Buttons */}
-      {authMethod === 'oauth' && (
-        <OAuthButtons userType={userType} />
-      )}
+      {/* Social Sign-up Only */}
+      <OAuthButtons userType={userType} />
 
-      {/* Email Form */}
-      {(authMethod === 'email' || authMethod === 'magic-link') && (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {/* Info Message */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="text-center">
+          <h3 className="text-sm font-semibold text-blue-800 mb-1">Quick & Secure Sign Up</h3>
+          <p className="text-xs text-blue-700">
+            Create your {getRoleInfo(userType).title.toLowerCase()} account instantly with Google or LinkedIn. Your profile information will be automatically imported.
+          </p>
+        </div>
+      </div>
           {authMethod === 'email' && (
             <div>
               <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">

@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { RoleSelection } from '@/features/auth/components/desktop/role-selection'
-import { SignupForm } from '@/features/auth/components/desktop/signup-form'
+import { SimpleSignupForm } from '@/features/auth/components/desktop/simple-signup-form'
 
 function SignupContent() {
   const searchParams = useSearchParams()
@@ -14,7 +14,7 @@ function SignupContent() {
     return <RoleSelection />
   }
 
-  return <SignupForm initialIntent={intent as 'mentee' | 'mentor' | 'both' | null} />
+  return <SimpleSignupForm initialIntent={intent as 'mentee' | 'mentor' | 'both' | null} />
 }
 
 export default function SignupPage() {
