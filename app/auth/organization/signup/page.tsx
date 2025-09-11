@@ -821,7 +821,45 @@ export default function OrganizationSignupPage() {
                         message: 'Creating your organization account...'
                       })
                       
-                      // TODO: Submit to API
+                      // Submit to organization signup API
+                      const response = await fetch('/api/features/organizations/signup', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          // Map our data to the expected API format
+                          companyName: finalData.companyName,
+                          website: finalData.website,
+                          industry: finalData.industry,
+                          companySize: finalData.companySize,
+                          country: finalData.country,
+                          city: finalData.city,
+                          adminName: finalData.fullName,
+                          adminEmail: finalData.email,
+                          adminPassword: 'temp-password', // Not used since user is already authenticated
+                          confirmPassword: 'temp-password',
+                          planType: finalData.planType,
+                          billingInterval: finalData.billingInterval,
+                          acceptTerms: true,
+                          acceptPrivacy: true,
+                        }),
+                      })
+
+                      if (!response.ok) {
+                        const errorData = await response.json()
+                        throw new Error(errorData.error || 'Failed to create organization')
+                      }
+
+                      await response.json() // Organization creation result
+                      
+                      setNotification({
+                        type: 'success',
+                        message: 'Organization created successfully! Redirecting...'
+                      })
+
+                      // Redirect to organization dashboard
+                      setTimeout(() => {
+                        window.location.href = '/organization/dashboard'
+                      }, 2000)
                       
                     } catch {
                       setNotification({

@@ -28,10 +28,13 @@ function CallbackContent() {
           // Get user type from URL params (set during OAuth flow)
           const userType = searchParams.get('user_type')
           
-          // Check if user profile exists
+          // Check if user profile exists and get organization admin status
           const { data: profile } = await supabase
             .from('profiles')
-            .select('*')
+            .select(`
+              *,
+              organization_users(role, organizations(name))
+            `)
             .eq('id', data.session.user.id)
             .single()
 
@@ -73,13 +76,19 @@ function CallbackContent() {
           // Redirect based on user role/type - use currentProfile which is up to date
           setTimeout(() => {
             console.log('Redirecting user with profile:', currentProfile)
+            
+            // Check if user is platform admin
             if (currentProfile?.role === 'admin') {
-              console.log('Admin user detected, redirecting to admin dashboard')
+              console.log('Platform admin detected, redirecting to admin dashboard')
               router.push('/admin/dashboard')
-            } else if (currentProfile?.user_type === 'org_admin') {
-              console.log('Org admin detected, redirecting to org dashboard')
+            } 
+            // Check if user is organization admin
+            else if (currentProfile?.organization_users?.some((ou: { role: string }) => ou.role === 'admin')) {
+              console.log('Organization admin detected, redirecting to org dashboard')
               router.push('/organization/dashboard')
-            } else {
+            } 
+            // Regular user
+            else {
               console.log('Regular user detected, redirecting to user dashboard')
               router.push('/dashboard')
             }
