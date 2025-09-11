@@ -12,6 +12,7 @@ import {
   COUNTRIES
 } from '@/features/organizations/validations/org-schemas'
 import { SUBSCRIPTION_PLANS } from '@/features/organizations/types/organizations'
+import { createCheckoutSession } from '@/lib/integrations/stripe/client-side'
 
 export default function OrganizationSignupPage() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -34,11 +35,36 @@ export default function OrganizationSignupPage() {
 
   const onSubmit = async (data: OrganizationSignupFormData) => {
     try {
-      console.log('Organization signup data:', data)
-      // TODO: Implement organization signup API call
-      // This will include Stripe setup
+      // Step 1: Create organization and admin user
+      const orgResponse = await fetch('/api/features/organizations/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+
+      if (!orgResponse.ok) {
+        const errorData = await orgResponse.json()
+        throw new Error(errorData.error || 'Failed to create organization')
+      }
+
+      const { organization } = await orgResponse.json()
+
+      // Step 2: Create Stripe checkout session
+      const sessionId = await createCheckoutSession({
+        organizationId: organization.id,
+        planType: data.planType,
+        billingInterval: data.billingInterval,
+        adminEmail: data.adminEmail,
+        adminName: data.adminName,
+      })
+
+      // Step 3: Redirect to Stripe checkout
+      const { redirectToCheckout } = await import('@/lib/integrations/stripe/client-side')
+      await redirectToCheckout(sessionId)
+
     } catch (error) {
       console.error('Organization signup error:', error)
+      // Handle error - show user-friendly message
     }
   }
 

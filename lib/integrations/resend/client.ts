@@ -1,6 +1,13 @@
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
+// Initialize Resend with environment check
+const getResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY || process.env.NEXT_PUBLIC_RESEND_API_KEY
+  if (!apiKey) {
+    throw new Error('Resend API key not configured')
+  }
+  return new Resend(apiKey)
+}
 
 export interface EmailTemplate {
   to: string | string[]
@@ -35,6 +42,7 @@ export class ResendEmailClient {
 
   async sendWelcomeEmail(data: WelcomeEmailData): Promise<void> {
     try {
+      const resend = getResendClient()
       await resend.emails.send({
         from: this.defaultFrom,
         to: data.userEmail,
@@ -49,6 +57,7 @@ export class ResendEmailClient {
 
   async sendGoalReminder(to: string, data: GoalReminderData): Promise<void> {
     try {
+      const resend = getResendClient()
       await resend.emails.send({
         from: this.defaultFrom,
         to,
@@ -63,6 +72,7 @@ export class ResendEmailClient {
 
   async sendMentorshipInvite(to: string, data: MentorshipInviteData): Promise<void> {
     try {
+      const resend = getResendClient()
       await resend.emails.send({
         from: this.defaultFrom,
         to,
@@ -77,6 +87,7 @@ export class ResendEmailClient {
 
   async sendCustomEmail(template: EmailTemplate): Promise<void> {
     try {
+      const resend = getResendClient()
       await resend.emails.send({
         from: template.from || this.defaultFrom,
         to: template.to,
@@ -207,4 +218,10 @@ export class ResendEmailClient {
   }
 }
 
+// Export instance - will be created when first used
 export const emailClient = new ResendEmailClient()
+
+// Helper to check if Resend is configured
+export const isResendConfigured = () => {
+  return !!(process.env.RESEND_API_KEY || process.env.NEXT_PUBLIC_RESEND_API_KEY)
+}
