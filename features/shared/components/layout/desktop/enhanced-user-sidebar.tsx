@@ -22,6 +22,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import { useAuth } from '@/providers/auth-provider'
+import { createClient } from '@/lib/supabase/client'
 
 export function EnhancedUserSidebar() {
   const pathname = usePathname()
@@ -29,10 +30,42 @@ export function EnhancedUserSidebar() {
   const [viewMode, setViewMode] = useState<'mentor' | 'mentee'>('mentee')
   const [showSignOutDialog, setShowSignOutDialog] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
-  
-  // Get user type from user metadata or profile
-  const userType = user?.user_metadata?.user_type || 'mentee'
+  const [userType, setUserType] = useState<'mentor' | 'mentee' | 'both'>('mentee')
   const canToggle = userType === 'both'
+  
+  // Fetch user type from database profile
+  useEffect(() => {
+    const fetchUserType = async () => {
+      if (!user?.id) return
+      
+      try {
+        const supabase = createClient()
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('user_type')
+          .eq('id', user.id)
+          .single()
+          
+        if (profile?.user_type) {
+          setUserType(profile.user_type)
+        }
+      } catch (error) {
+        console.error('Error fetching user type:', error)
+      }
+    }
+    
+    fetchUserType()
+  }, [user?.id])
+  
+  // Debug: Log user data to understand what's available
+  useEffect(() => {
+    console.log('Enhanced User Sidebar Debug:', {
+      user: user,
+      userType: userType,
+      canToggle: canToggle,
+      metadata: user?.user_metadata
+    })
+  }, [user, userType, canToggle])
   
   // Set initial view mode based on user type
   useEffect(() => {
