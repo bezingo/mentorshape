@@ -5,7 +5,17 @@ import { Bell, Search, Settings, User, LogOut } from 'lucide-react'
 import { useAuth } from '@/providers/auth-provider'
 
 export function AdminHeader() {
-  const { user, signOut } = useAuth()
+  const { user, signOut, loading } = useAuth()
+  
+  const handleSignOut = async () => {
+    if (confirm('Are you sure you want to sign out of the admin portal?')) {
+      try {
+        await signOut()
+      } catch (error) {
+        console.error('Admin sign out failed:', error)
+      }
+    }
+  }
 
   return (
     <header className="bg-white border-b border-gray-200 px-6 py-4">
@@ -47,11 +57,16 @@ export function AdminHeader() {
                 <User className="h-4 w-4 text-white" />
               </div>
               <button
-                onClick={() => signOut()}
-                className="p-1 text-gray-400 hover:text-red-600 transition-colors"
+                onClick={handleSignOut}
+                disabled={loading}
+                className="p-1 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-50"
                 title="Sign out"
               >
-                <LogOut className="h-4 w-4" />
+                {loading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
               </button>
             </div>
           </div>

@@ -124,11 +124,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     try {
       setLoading(true)
+      setError(null)
+      
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      
+      // Clear local state
+      setUser(null)
+      setSession(null)
+      
+      // Redirect to home page after successful logout
+      if (typeof window !== 'undefined') {
+        window.location.href = '/'
+      }
+      
     } catch (error) {
       setError(error instanceof Error ? error.message : 'An error occurred')
-      throw error
+      console.error('Sign out error:', error)
     } finally {
       setLoading(false)
     }
