@@ -10,9 +10,10 @@ import {
   type OrganizationLoginFormData 
 } from '@/features/organizations/validations/org-schemas'
 import { OAuthButtons } from '@/features/auth/components/desktop/oauth-buttons'
+import { createClient } from '@/lib/supabase/client'
 
 export default function OrganizationLoginPage() {
-  const [authMethod, setAuthMethod] = useState<'oauth' | 'email' | 'magic-link'>('email')
+  const [authMethod, setAuthMethod] = useState<'oauth' | 'magic-link'>('magic-link')
   
   const {
     register,
@@ -24,10 +25,26 @@ export default function OrganizationLoginPage() {
 
   const onSubmit = async (data: OrganizationLoginFormData) => {
     try {
-      console.log('Organization login data:', data)
-      // TODO: Implement organization login API call
+      if (authMethod === 'magic-link') {
+        // Handle magic link authentication using client-side Supabase (like regular auth)
+        const supabase = createClient()
+        const { error } = await supabase.auth.signInWithOtp({
+          email: data.email,
+          options: {
+            emailRedirectTo: `${window.location.origin}/organization/dashboard`,
+          },
+        })
+
+        if (error) {
+          throw new Error(error.message || 'Failed to send magic link')
+        }
+
+        alert('Magic link sent! Check your email and click the link to access your organization dashboard.')
+        return
+      }
     } catch (error) {
       console.error('Organization login error:', error)
+      alert(`Login failed: ${error.message}`)
     }
   }
 
@@ -66,16 +83,6 @@ export default function OrganizationLoginPage() {
             Social Login
           </button>
           <button
-            onClick={() => setAuthMethod('email')}
-            className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-              authMethod === 'email'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Email & Password
-          </button>
-          <button
             onClick={() => setAuthMethod('magic-link')}
             className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
               authMethod === 'magic-link'
@@ -97,8 +104,8 @@ export default function OrganizationLoginPage() {
           </div>
         )}
 
-        {/* Email Form */}
-        {(authMethod === 'email' || authMethod === 'magic-link') && (
+        {/* Magic Link Form */}
+        {authMethod === 'magic-link' && (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
@@ -115,40 +122,6 @@ export default function OrganizationLoginPage() {
               )}
             </div>
 
-            {authMethod === 'email' && (
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                  Password
-                </label>
-                <input
-                  {...register('password')}
-                  type="password"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Enter your password"
-                />
-                {errors.password && (
-                  <p className="text-red-600 text-sm mt-1">{errors.password.message}</p>
-                )}
-                <div className="text-right mt-2">
-                  <Link href="/auth/reset-password" className="text-sm text-blue-600 hover:text-blue-700">
-                    Forgot password?
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {authMethod === 'email' && (
-              <div className="flex items-center">
-                <input
-                  {...register('rememberMe')}
-                  type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <label className="ml-2 text-sm text-gray-600">
-                  Keep me signed in
-                </label>
-              </div>
-            )}
 
             <button
               type="submit"
@@ -157,13 +130,11 @@ export default function OrganizationLoginPage() {
             >
               {isSubmitting ? (
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-              ) : authMethod === 'magic-link' ? (
+              ) : (
                 <>
                   <Mail className="h-5 w-5" />
                   Send Magic Link
                 </>
-              ) : (
-                'Sign In to Organization'
               )}
             </button>
           </form>

@@ -3,14 +3,15 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Brain, Shield, Lock, Key, AlertTriangle } from 'lucide-react'
+import { Brain, Shield, Lock, Key, AlertTriangle, Mail } from 'lucide-react'
 import { 
   adminLoginSchema, 
   type AdminLoginFormData 
 } from '@/features/admin/validations/admin-schemas'
+import { createClient } from '@/lib/supabase/client'
 
 export default function AdminLoginPage() {
-  const [authMethod, setAuthMethod] = useState<'password' | 'token'>('password')
+  const [authMethod, setAuthMethod] = useState<'magic-link' | 'token'>('magic-link')
   const [showWarning, setShowWarning] = useState(true)
   
   const {
@@ -22,7 +23,36 @@ export default function AdminLoginPage() {
   })
 
   const onSubmit = async (data: AdminLoginFormData) => {
+    console.log('Form submitted with data:', data)
+    console.log('Auth method:', authMethod)
+    
     try {
+      if (authMethod === 'magic-link') {
+        console.log('Attempting to send magic link to:', data.email)
+        
+        // Handle magic link authentication using client-side Supabase (like regular auth)
+        const supabase = createClient()
+        console.log('Supabase client created')
+        
+        const { error } = await supabase.auth.signInWithOtp({
+          email: data.email,
+          options: {
+            emailRedirectTo: `${window.location.origin}/admin/dashboard`,
+          },
+        })
+
+        console.log('Magic link result:', { error: error?.message || 'success' })
+
+        if (error) {
+          console.error('Magic link error:', error)
+          throw new Error(error.message || 'Failed to send magic link')
+        }
+
+        alert('Magic link sent! Check your email and click the link to access the admin portal.')
+        return
+      }
+
+      // Handle token authentication
       const response = await fetch('/api/features/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -30,8 +60,15 @@ export default function AdminLoginPage() {
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Authentication failed')
+        let errorMessage = 'Authentication failed'
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.error || errorMessage
+        } catch (parseError) {
+          console.error('Failed to parse error response:', parseError)
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        throw new Error(errorMessage)
       }
 
       const { requiresTwoFactor } = await response.json()
@@ -41,12 +78,18 @@ export default function AdminLoginPage() {
         console.log('2FA required')
         // TODO: Implement 2FA flow
       } else {
+        // Store admin session in localStorage temporarily
+        const adminSession = await response.json()
+        localStorage.setItem('admin_session', JSON.stringify(adminSession))
+        
         // Redirect to admin dashboard
         window.location.href = '/admin/dashboard'
       }
 
     } catch (error) {
       console.error('Admin login error:', error)
+      // You can add user-friendly error display here
+      alert(`Login failed: ${error.message}`)
     }
   }
 
@@ -98,15 +141,15 @@ export default function AdminLoginPage() {
         {/* Auth Method Selection */}
         <div className="flex rounded-lg bg-gray-100 p-1">
           <button
-            onClick={() => setAuthMethod('password')}
+            onClick={() => setAuthMethod('magic-link')}
             className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-              authMethod === 'password'
+              authMethod === 'magic-link'
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
             }`}
           >
-            <Lock className="h-4 w-4 inline mr-2" />
-            Password
+            <Mail className="h-4 w-4 inline mr-2" />
+            Magic Link
           </button>
           <button
             onClick={() => setAuthMethod('token')}
@@ -138,20 +181,17 @@ export default function AdminLoginPage() {
             )}
           </div>
 
-          {authMethod === 'password' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Admin Password *
-              </label>
-              <input
-                {...register('password')}
-                type="password"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                placeholder="Enter admin password"
-              />
-              {errors.password && (
-                <p className="text-red-600 text-sm mt-1">{errors.password.message}</p>
-              )}
+          {authMethod === 'magic-link' && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-blue-800">Magic Link Authentication</h3>
+                  <p className="text-xs text-blue-700 mt-1">
+                    We'll send a secure login link to your admin email address.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
@@ -184,6 +224,11 @@ export default function AdminLoginPage() {
               <>
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                 Authenticating...
+              </>
+            ) : authMethod === 'magic-link' ? (
+              <>
+                <Mail className="h-5 w-5" />
+                Send Magic Link
               </>
             ) : (
               <>

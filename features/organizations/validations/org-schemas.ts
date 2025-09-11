@@ -38,6 +38,10 @@ export const organizationLoginSchema = z.object({
   rememberMe: z.boolean().optional(),
 })
 
+export const organizationMagicLinkSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+})
+
 export const teamInvitationSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
   role: z.enum(['member', 'manager', 'admin'], {

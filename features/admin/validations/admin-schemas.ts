@@ -5,13 +5,11 @@ export const adminLoginSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters').optional(),
   adminToken: z.string().min(32, 'Invalid admin token').optional(),
   twoFactorCode: z.string().length(6, 'Two-factor code must be 6 digits').optional(),
-}).refine(
-  (data) => data.password || data.adminToken,
-  {
-    message: 'Either password or admin token is required',
-    path: ['password'],
-  }
-)
+})
+
+export const adminMagicLinkSchema = z.object({
+  email: z.string().email('Please enter a valid admin email address'),
+})
 
 export const adminTokenSchema = z.object({
   token: z.string().min(32, 'Invalid admin token'),
