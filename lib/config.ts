@@ -1,37 +1,41 @@
 // Environment configuration utilities
 
 export const getAppUrl = () => {
-  // PRIORITY 1: Use NEXT_PUBLIC_NODE_ENV to determine environment
-  const nodeEnv = process.env.NEXT_PUBLIC_NODE_ENV || process.env.NODE_ENV
-  
-  if (nodeEnv === 'production' || process.env.VERCEL === '1') {
-    // Production environment - use production URL
-    return process.env.NEXT_PUBLIC_APP_URL || 'https://mentorshape.vercel.app'
-  }
-  
-  // PRIORITY 2: Development environment
-  if (nodeEnv === 'development') {
-    // Check if NEXT_PUBLIC_APP_URL is explicitly overridden for testing
-    if (process.env.NEXT_PUBLIC_APP_URL && process.env.NEXT_PUBLIC_APP_URL !== 'http://localhost:3000') {
-      console.log('🔍 Using overridden APP_URL for local testing:', process.env.NEXT_PUBLIC_APP_URL)
-      return process.env.NEXT_PUBLIC_APP_URL
-    }
-    
-    // Default local development
-    return typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'
-  }
-  
-  // PRIORITY 3: Fallback - use environment variable or auto-detect
+  // PRIORITY 1: Always use NEXT_PUBLIC_APP_URL if explicitly set
   if (process.env.NEXT_PUBLIC_APP_URL) {
+    console.log('🔍 Using NEXT_PUBLIC_APP_URL:', process.env.NEXT_PUBLIC_APP_URL)
     return process.env.NEXT_PUBLIC_APP_URL
+  }
+  
+  // PRIORITY 2: Detect Vercel environment
+  if (process.env.VERCEL === '1') {
+    console.log('🔍 Detected Vercel environment, using production URL')
+    return 'https://mentorshape.vercel.app'
+  }
+  
+  // PRIORITY 3: Check NODE_ENV
+  const nodeEnv = process.env.NEXT_PUBLIC_NODE_ENV || process.env.NODE_ENV
+  if (nodeEnv === 'production') {
+    console.log('🔍 Production NODE_ENV detected, using production URL')
+    return 'https://mentorshape.vercel.app'
   }
   
   // PRIORITY 4: Browser environment auto-detection
   if (typeof window !== 'undefined') {
-    return window.location.origin
+    const currentUrl = window.location.origin
+    console.log('🔍 Browser auto-detection:', currentUrl)
+    
+    // If we're on vercel.app domain, use it
+    if (currentUrl.includes('vercel.app')) {
+      return currentUrl
+    }
+    
+    // Otherwise use current origin (localhost for dev)
+    return currentUrl
   }
   
-  // PRIORITY 5: Final fallback
+  // PRIORITY 5: Server-side fallback
+  console.log('🔍 Using server-side fallback: localhost')
   return 'http://localhost:3000'
 }
 
