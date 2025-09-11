@@ -4,7 +4,7 @@ import { debugUrlConfig } from '@/lib/config'
 import { useEffect, useState } from 'react'
 
 export function DebugEnv() {
-  const [config, setConfig] = useState<any>(null)
+  const [config, setConfig] = useState<Record<string, unknown> | null>(null)
 
   useEffect(() => {
     setConfig(debugUrlConfig())
