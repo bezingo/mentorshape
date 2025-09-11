@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { getAuthCallbackUrl, getAppUrl } from '@/lib/config'
+import { getAuthCallbackUrl, getAppUrl, debugUrlConfig } from '@/lib/config'
 import { AuthUser, AuthSession, AuthState, AuthActions } from '@/features/auth/types/auth'
 
 const AuthContext = createContext<AuthState & AuthActions | undefined>(undefined)
@@ -76,10 +76,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setLoading(true)
       setError(null)
+      
+      // Debug URL configuration
+      const urlConfig = debugUrlConfig()
+      const finalRedirectTo = redirectTo || getAuthCallbackUrl()
+      
+      console.log(`🔍 OAuth Sign-in Debug:`, {
+        provider,
+        finalRedirectTo,
+        urlConfig
+      })
+      
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: redirectTo || getAuthCallbackUrl(),
+          redirectTo: finalRedirectTo,
         },
       })
       if (error) throw error

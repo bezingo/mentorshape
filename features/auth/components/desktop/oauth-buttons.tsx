@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useAuth } from '@/providers/auth-provider'
+import { getAuthCallbackUrl } from '@/lib/config'
 
 interface OAuthButtonsProps {
   userType: 'mentee' | 'mentor' | 'both'
@@ -15,9 +16,12 @@ export function OAuthButtons({ userType, onSuccess }: OAuthButtonsProps) {
   const handleOAuthSignIn = async (provider: 'google' | 'linkedin') => {
     try {
       setLoading(provider)
+      const callbackUrl = `${getAuthCallbackUrl()}?user_type=${userType}`
+      console.log(`🔍 OAuth Button Debug - ${provider}:`, { userType, callbackUrl })
+      
       await signInWithOAuth({ 
         provider,
-        redirectTo: `/auth/callback?user_type=${userType}`
+        redirectTo: callbackUrl
       })
       onSuccess?.()
     } catch (error) {

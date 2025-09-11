@@ -1,28 +1,38 @@
 // Environment configuration utilities
 
 export const getAppUrl = () => {
-  // Check if we're in browser environment
-  if (typeof window !== 'undefined') {
-    // Browser environment - check if we're on localhost
-    const currentUrl = window.location.origin
-    
-    // If NEXT_PUBLIC_APP_URL is set, use it
-    if (process.env.NEXT_PUBLIC_APP_URL) {
+  // PRIORITY 1: Use NEXT_PUBLIC_NODE_ENV to determine environment
+  const nodeEnv = process.env.NEXT_PUBLIC_NODE_ENV || process.env.NODE_ENV
+  
+  if (nodeEnv === 'production' || process.env.VERCEL === '1') {
+    // Production environment - use production URL
+    return process.env.NEXT_PUBLIC_APP_URL || 'https://mentorshape.vercel.app'
+  }
+  
+  // PRIORITY 2: Development environment
+  if (nodeEnv === 'development') {
+    // Check if NEXT_PUBLIC_APP_URL is explicitly overridden for testing
+    if (process.env.NEXT_PUBLIC_APP_URL && process.env.NEXT_PUBLIC_APP_URL !== 'http://localhost:3000') {
+      console.log('🔍 Using overridden APP_URL for local testing:', process.env.NEXT_PUBLIC_APP_URL)
       return process.env.NEXT_PUBLIC_APP_URL
     }
     
-    // Auto-detect based on hostname
-    if (currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1')) {
-      return currentUrl // Use localhost for local development
-    } else if (currentUrl.includes('vercel.app')) {
-      return currentUrl // Use Vercel URL for deployed app
-    }
-    
-    return currentUrl
+    // Default local development
+    return typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'
   }
   
-  // Server environment - use env var or default
-  return process.env.NEXT_PUBLIC_APP_URL || 'https://mentorshape.vercel.app'
+  // PRIORITY 3: Fallback - use environment variable or auto-detect
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL
+  }
+  
+  // PRIORITY 4: Browser environment auto-detection
+  if (typeof window !== 'undefined') {
+    return window.location.origin
+  }
+  
+  // PRIORITY 5: Final fallback
+  return 'http://localhost:3000'
 }
 
 export const getAuthCallbackUrl = () => {
@@ -39,4 +49,20 @@ export const isDevelopment = () => {
 
 export const isVercelDeployment = () => {
   return process.env.VERCEL === '1'
+}
+
+// Debug function to help troubleshoot URL issues
+export const debugUrlConfig = () => {
+  const config = {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_NODE_ENV: process.env.NEXT_PUBLIC_NODE_ENV,
+    NODE_ENV: process.env.NODE_ENV,
+    VERCEL: process.env.VERCEL,
+    windowOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A (server)',
+    calculatedAppUrl: getAppUrl(),
+    calculatedCallbackUrl: getAuthCallbackUrl(),
+  }
+  
+  console.log('🔍 URL Configuration Debug:', config)
+  return config
 }
