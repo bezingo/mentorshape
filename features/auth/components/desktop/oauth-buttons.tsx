@@ -5,7 +5,7 @@ import { useAuth } from '@/providers/auth-provider'
 import { getAuthCallbackUrl } from '@/lib/config'
 
 interface OAuthButtonsProps {
-  userType: 'mentee' | 'mentor' | 'both'
+  userType: 'mentee' | 'mentor' | 'both' | 'org_admin'
   onSuccess?: () => void
 }
 

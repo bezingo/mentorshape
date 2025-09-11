@@ -66,6 +66,10 @@ export async function middleware(req: NextRequest) {
     '/profile',
     '/goals',
     '/collaborations',
+  ]
+
+  // Organization admin required routes  
+  const orgAdminRequiredPaths = [
     '/organization',
   ]
 
@@ -81,22 +85,49 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith(path)
   )
 
+  // Check if route requires organization admin access
+  const requiresOrgAdmin = orgAdminRequiredPaths.some(path => 
+    pathname.startsWith(path)
+  )
+
   // Check if route requires admin access
   const requiresAdmin = adminRequiredPaths.some(path => 
     pathname.startsWith(path)
   )
 
   // Redirect to login if auth required but no session
-  if (requiresAuth && !session) {
+  if ((requiresAuth || requiresOrgAdmin || requiresAdmin) && !session) {
     const redirectUrl = req.nextUrl.clone()
-    redirectUrl.pathname = '/auth/login'
+    if (requiresOrgAdmin) {
+      redirectUrl.pathname = '/auth/organization/login'
+    } else if (requiresAdmin) {
+      redirectUrl.pathname = '/auth/admin/login'  // We'll create this
+    } else {
+      redirectUrl.pathname = '/auth/login'
+    }
     redirectUrl.searchParams.set('redirectTo', pathname)
     return NextResponse.redirect(redirectUrl)
   }
 
+  // Check organization admin access
+  if (requiresOrgAdmin && session) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('user_type, organization_users(role)')
+      .eq('id', session.user.id)
+      .single()
+
+    const isOrgAdmin = profile?.organization_users?.some((ou: any) => ou.role === 'admin')
+
+    if (!isOrgAdmin) {
+      const redirectUrl = req.nextUrl.clone()
+      redirectUrl.pathname = '/dashboard'
+      return NextResponse.redirect(redirectUrl)
+    }
+  }
+
   // Check admin access
   if (requiresAdmin && session) {
-    // Fetch user profile to check admin role
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')

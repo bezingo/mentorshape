@@ -58,8 +58,13 @@ export function PublicFooter() {
             <h3 className="text-lg font-semibold mb-4">Business</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/auth/organization/signup" className="text-gray-400 hover:text-white transition-colors">
-                  Business Solutions
+                <Link href="/auth/organization/signup" className="text-gray-400 hover:text-white transition-colors font-medium">
+                  🏢 Business Signup
+                </Link>
+              </li>
+              <li>
+                <Link href="/auth/organization/login" className="text-gray-400 hover:text-white transition-colors">
+                  Organization Login
                 </Link>
               </li>
               <li><Link href="/enterprise" className="text-gray-400 hover:text-white transition-colors">Enterprise</Link></li>

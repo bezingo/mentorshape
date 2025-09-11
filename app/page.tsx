@@ -2,7 +2,6 @@ import { HeroSection } from '@/features/shared/components/desktop/hero-section'
 import { FeaturesSection } from '@/features/shared/components/desktop/features-section'
 import { HowItWorksSection } from '@/features/shared/components/desktop/how-it-works-section'
 import { AuthCTASection } from '@/features/shared/components/desktop/auth-cta-section'
-import { DebugEnv } from '@/components/debug-env'
 
 export default function Home() {
   return (
@@ -18,9 +17,6 @@ export default function Home() {
       
       {/* Auth CTA Section */}
       <AuthCTASection />
-      
-      {/* Debug Component - Remove after fixing */}
-      <DebugEnv />
     </div>
   )
 }
