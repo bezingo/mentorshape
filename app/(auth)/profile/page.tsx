@@ -71,6 +71,9 @@ export default function ProfilePage() {
   const [showCareerForm, setShowCareerForm] = useState(false)
   const [showEducationForm, setShowEducationForm] = useState(false)
 
+  // Debug logging for form states
+  console.log('Profile page state:', { showCareerForm, showEducationForm })
+
   useEffect(() => {
     const fetchProfile = async () => {
       if (!user?.id) return
@@ -414,7 +417,11 @@ export default function ProfilePage() {
             Career Path
           </h2>
           <button 
-            onClick={() => setShowCareerForm(true)}
+            onClick={() => {
+              console.log('Add Experience button clicked')
+              setShowCareerForm(true)
+              console.log('showCareerForm set to true')
+            }}
             className="text-sm text-blue-600 hover:text-blue-700 font-medium"
           >
             + Add Experience

@@ -22,6 +22,9 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null)
 
+  // Debug logging
+  console.log('CareerExperienceForm rendered with isOpen:', isOpen)
+
   const {
     register,
     handleSubmit,
