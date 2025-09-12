@@ -43,20 +43,31 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
   const isCurrent = watch('is_current')
 
   const onSubmit = async (data: CareerExperienceFormData) => {
+    console.log('Career form submitted with data:', data)
+    
     try {
       setIsSubmitting(true)
       setNotification(null)
 
+      console.log('Sending request to /api/features/profiles/career')
+      
       const response = await fetch('/api/features/profiles/career', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       })
 
+      console.log('Response status:', response.status)
+      console.log('Response ok:', response.ok)
+
       if (!response.ok) {
         const errorData = await response.json()
+        console.error('API error response:', errorData)
         throw new Error(errorData.error || 'Failed to add career experience')
       }
+
+      const result = await response.json()
+      console.log('API success response:', result)
 
       setNotification({
         type: 'success',
@@ -65,11 +76,13 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
 
       reset()
       setTimeout(() => {
+        console.log('Calling onSuccess and onClose')
         onSuccess()
         onClose()
       }, 1500)
 
     } catch (error) {
+      console.error('Form submission error:', error)
       setNotification({
         type: 'error',
         message: error instanceof Error ? error.message : 'Failed to add career experience'
