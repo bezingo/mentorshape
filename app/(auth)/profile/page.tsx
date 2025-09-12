@@ -16,6 +16,8 @@ import {
   Award,
   Building2
 } from 'lucide-react'
+import { CareerExperienceForm } from '@/features/profiles/components/career-experience-form'
+import { EducationForm } from '@/features/profiles/components/education-form'
 
 interface ProfileData {
   id: string
@@ -32,6 +34,8 @@ interface ProfileData {
     id: string
     job_title: string
     company_name: string
+    country: string | null
+    city: string | null
     start_month: number
     start_year: number
     end_month: number | null
@@ -42,6 +46,8 @@ interface ProfileData {
     id: string
     qualification: string
     school_university: string
+    country: string | null
+    city: string | null
     start_month: number
     start_year: number
     end_month: number | null
@@ -62,6 +68,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [showCareerForm, setShowCareerForm] = useState(false)
+  const [showEducationForm, setShowEducationForm] = useState(false)
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -88,6 +96,8 @@ export default function ProfilePage() {
               id,
               job_title,
               company_name,
+              country,
+              city,
               start_month,
               start_year,
               end_month,
@@ -98,6 +108,8 @@ export default function ProfilePage() {
               id,
               qualification,
               school_university,
+              country,
+              city,
               start_month,
               start_year,
               end_month,
@@ -130,6 +142,78 @@ export default function ProfilePage() {
 
     fetchProfile()
   }, [user?.id])
+
+  const handleFormSuccess = () => {
+    // Refresh profile data after successful form submission
+    const fetchProfile = async () => {
+      if (!user?.id) return
+
+      try {
+        setLoading(true)
+        const supabase = createClient()
+        
+        const { data, error } = await supabase
+          .from('profiles')
+          .select(`
+            id,
+            full_name,
+            avatar_url,
+            role,
+            user_type,
+            city,
+            country,
+            linkedin_url,
+            phone,
+            created_at,
+            career(
+              id,
+              job_title,
+              company_name,
+              country,
+              city,
+              start_month,
+              start_year,
+              end_month,
+              end_year,
+              is_current
+            ),
+            education(
+              id,
+              qualification,
+              school_university,
+              country,
+              city,
+              start_month,
+              start_year,
+              end_month,
+              end_year,
+              is_current
+            ),
+            traits(
+              languages,
+              hobbies,
+              specialize_in,
+              interested_in,
+              mentoring_categories
+            )
+          `)
+          .eq('id', user.id)
+          .single()
+
+        if (error) {
+          throw error
+        }
+
+        setProfile(data as unknown as ProfileData)
+      } catch (err) {
+        console.error('Error refreshing profile:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProfile()
+  }
 
   const getLatestCareer = () => {
     if (!profile?.career || profile.career.length === 0) return null
@@ -329,7 +413,10 @@ export default function ProfilePage() {
             <Briefcase className="h-5 w-5 text-blue-600" />
             Career Path
           </h2>
-          <button className="text-sm text-blue-600 hover:text-blue-700">
+          <button 
+            onClick={() => setShowCareerForm(true)}
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+          >
             + Add Experience
           </button>
         </div>
@@ -356,6 +443,12 @@ export default function ProfilePage() {
                       <div>
                         <h3 className="font-semibold text-gray-900">{career.job_title}</h3>
                         <p className="text-blue-600 font-medium">{career.company_name}</p>
+                        {(career.city || career.country) && (
+                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {[career.city, career.country].filter(Boolean).join(', ')}
+                          </p>
+                        )}
                         <p className="text-sm text-gray-600">
                           {formatDateRange(career.start_month, career.start_year, career.end_month, career.end_year, career.is_current)}
                         </p>
@@ -388,7 +481,10 @@ export default function ProfilePage() {
             <GraduationCap className="h-5 w-5 text-green-600" />
             Education Path
           </h2>
-          <button className="text-sm text-blue-600 hover:text-blue-700">
+          <button 
+            onClick={() => setShowEducationForm(true)}
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+          >
             + Add Education
           </button>
         </div>
@@ -415,6 +511,12 @@ export default function ProfilePage() {
                       <div>
                         <h3 className="font-semibold text-gray-900">{education.qualification}</h3>
                         <p className="text-green-600 font-medium">{education.school_university}</p>
+                        {(education.city || education.country) && (
+                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {[education.city, education.country].filter(Boolean).join(', ')}
+                          </p>
+                        )}
                         <p className="text-sm text-gray-600">
                           {formatDateRange(education.start_month, education.start_year, education.end_month, education.end_year, education.is_current)}
                         </p>
@@ -557,6 +659,19 @@ export default function ProfilePage() {
           <p className="text-sm text-gray-600">0 goals completed</p>
         </div>
       </div>
+
+      {/* Forms */}
+      <CareerExperienceForm 
+        isOpen={showCareerForm}
+        onClose={() => setShowCareerForm(false)}
+        onSuccess={handleFormSuccess}
+      />
+      
+      <EducationForm 
+        isOpen={showEducationForm}
+        onClose={() => setShowEducationForm(false)}
+        onSuccess={handleFormSuccess}
+      />
     </div>
   )
 }

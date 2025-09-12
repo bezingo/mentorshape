@@ -355,6 +355,8 @@ model career {
   user_id      String   @db.Uuid
   job_title    String
   company_name String
+  country      String?
+  city         String?
   start_month  Int
   start_year   Int
   end_month    Int?
@@ -485,6 +487,8 @@ model education {
   user_id           String   @db.Uuid
   qualification     String
   school_university String
+  country           String?
+  city              String?
   start_month       Int
   start_year        Int
   end_month         Int?
