@@ -231,16 +231,16 @@ export default function ProfilePage() {
           <div className="flex flex-col items-center md:items-start">
             <div className="relative">
               <div className="w-24 h-24 bg-blue-600 rounded-full flex items-center justify-center overflow-hidden">
-                {profile.avatar_url ? (
+                {(profile.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img 
-                    src={profile.avatar_url} 
-                    alt={profile.full_name || 'Profile'} 
+                    src={profile.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
+                    alt={profile.full_name || user?.user_metadata?.full_name || 'Profile'} 
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <span className="text-2xl font-bold text-white">
-                    {profile.full_name?.charAt(0) || user?.email?.charAt(0) || 'U'}
+                    {(profile.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name)?.charAt(0) || user?.email?.charAt(0) || 'U'}
                   </span>
                 )}
               </div>
@@ -253,7 +253,7 @@ export default function ProfilePage() {
             <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  {profile.full_name || 'User Profile'}
+                  {profile.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || 'User Profile'}
                 </h1>
                 <div className="space-y-2">
                   {latestCareer && (
