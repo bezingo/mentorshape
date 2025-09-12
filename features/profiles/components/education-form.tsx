@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, GraduationCap, Calendar } from 'lucide-react'
@@ -11,6 +11,7 @@ import {
   COUNTRIES,
   YEARS
 } from '@/features/profiles/validations/profile-schemas'
+import { useCreateEducationOptimistic } from '@/features/profiles/hooks/useSimpleEducation'
 
 interface EducationFormProps {
   isOpen: boolean
@@ -19,8 +20,7 @@ interface EducationFormProps {
 }
 
 export function EducationForm({ isOpen, onClose, onSuccess }: EducationFormProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null)
+  const createEducationMutation = useCreateEducationOptimistic()
 
   const {
     register,
@@ -40,40 +40,28 @@ export function EducationForm({ isOpen, onClose, onSuccess }: EducationFormProps
   const isCurrent = watch('is_current')
 
   const onSubmit = async (data: EducationFormData) => {
-    try {
-      setIsSubmitting(true)
-      setNotification(null)
-
-      const response = await fetch('/api/features/profiles/education', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to add education')
-      }
-
-      setNotification({
-        type: 'success',
-        message: 'Education added successfully!'
-      })
-
-      reset()
-      setTimeout(() => {
-        onSuccess()
-        onClose()
-      }, 1500)
-
-    } catch (error) {
-      setNotification({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to add education'
-      })
-    } finally {
-      setIsSubmitting(false)
+    // Clean up data for current education (remove end dates)
+    const cleanedData = {
+      ...data,
+      end_month: data.is_current ? undefined : data.end_month,
+      end_year: data.is_current ? undefined : data.end_year,
     }
+    
+    console.log('Education form submitted with data:', cleanedData)
+    
+    // Use optimistic mutation - instant UI feedback!
+    createEducationMutation.mutate(cleanedData, {
+      onSuccess: () => {
+        console.log('Education created successfully with optimistic UI')
+        reset()
+        onSuccess() // Refresh parent component data
+        onClose()   // Close modal immediately
+      },
+      onError: (error) => {
+        console.error('Education creation failed:', error)
+        // Error is automatically handled by the optimistic system
+      }
+    })
   }
 
   if (!isOpen) return null
@@ -100,18 +88,6 @@ export function EducationForm({ isOpen, onClose, onSuccess }: EducationFormProps
           </button>
         </div>
 
-        {/* Notification */}
-        {notification && (
-          <div className={`mx-6 mt-4 p-4 rounded-lg ${
-            notification.type === 'success' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-          }`}>
-            <p className={`text-sm font-medium ${
-              notification.type === 'success' ? 'text-green-800' : 'text-red-800'
-            }`}>
-              {notification.message}
-            </p>
-          </div>
-        )}
 
         {/* Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
@@ -273,17 +249,17 @@ export function EducationForm({ isOpen, onClose, onSuccess }: EducationFormProps
             <button
               type="button"
               onClick={onClose}
-              disabled={isSubmitting}
+              disabled={createEducationMutation.isPending}
               className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={createEducationMutation.isPending}
               className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {isSubmitting ? (
+              {createEducationMutation.isPending ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                   Adding...

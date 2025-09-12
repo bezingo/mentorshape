@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/providers/auth-provider'
 import { createClient } from '@/lib/supabase/client'
+import { usePrefetchCareers } from '@/features/profiles/hooks/useSimpleCareer'
 
 export function EnhancedUserSidebar() {
   const pathname = usePathname()
@@ -29,6 +30,9 @@ export function EnhancedUserSidebar() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [userType, setUserType] = useState<'mentor' | 'mentee' | 'both'>('mentee')
   const canToggle = userType === 'both'
+  
+  // Prefetch career data for instant profile loading
+  const prefetchCareers = usePrefetchCareers()
   
   // Fetch user type from database profile
   useEffect(() => {
@@ -248,6 +252,12 @@ export function EnhancedUserSidebar() {
               <li key={item.name}>
                 <Link
                   href={item.href}
+                  onMouseEnter={() => {
+                    // Prefetch data when user hovers over Profile link
+                    if (item.href === '/profile') {
+                      prefetchCareers()
+                    }
+                  }}
                   className={`group flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'

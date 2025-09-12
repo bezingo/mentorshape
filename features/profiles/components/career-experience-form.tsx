@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, Briefcase, Calendar } from 'lucide-react'
@@ -11,19 +11,28 @@ import {
   COUNTRIES,
   YEARS
 } from '@/features/profiles/validations/profile-schemas'
+import { useCreateCareerOptimistic, useUpdateCareerOptimistic, type Career } from '@/features/profiles/hooks/useSimpleCareer'
 
 interface CareerExperienceFormProps {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  initialData?: Career
+  mode?: 'create' | 'edit'
 }
 
-export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExperienceFormProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [notification, setNotification] = useState<{type: 'success' | 'error', message: string} | null>(null)
-
-  // Debug logging
-  console.log('CareerExperienceForm rendered with isOpen:', isOpen)
+export function CareerExperienceForm({ 
+  isOpen, 
+  onClose, 
+  onSuccess, 
+  initialData, 
+  mode = 'create' 
+}: CareerExperienceFormProps) {
+  const createCareerMutation = useCreateCareerOptimistic()
+  const updateCareerMutation = useUpdateCareerOptimistic()
+  
+  const isEditMode = mode === 'edit'
+  const mutation = isEditMode ? updateCareerMutation : createCareerMutation
 
   const {
     register,
@@ -31,64 +40,85 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
     formState: { errors },
     watch,
     reset,
+    setValue,
   } = useForm<CareerExperienceFormData>({
     resolver: zodResolver(careerExperienceSchema),
-    defaultValues: {
+    defaultValues: initialData ? {
+      job_title: initialData.job_title,
+      company_name: initialData.company_name,
+      country: initialData.country || '',
+      city: initialData.city || '',
+      start_month: initialData.start_month,
+      start_year: initialData.start_year,
+      end_month: initialData.end_month || undefined,
+      end_year: initialData.end_year || undefined,
+      is_current: initialData.is_current,
+    } : {
       is_current: false,
       start_month: new Date().getMonth() + 1,
       start_year: new Date().getFullYear(),
     }
   })
 
+  // Debug logging (after useForm hook)
+  console.log('CareerExperienceForm rendered with isOpen:', isOpen)
+  console.log('Form errors:', errors)
+  console.log('Mutation state:', { 
+    mode,
+    isPending: mutation.isPending,
+    isSuccess: mutation.isSuccess,
+    isError: mutation.isError 
+  })
+
   const isCurrent = watch('is_current')
 
+  // Clear end date fields when current position is checked
+  useEffect(() => {
+    if (isCurrent) {
+      setValue('end_month', undefined)
+      setValue('end_year', undefined)
+    }
+  }, [isCurrent, setValue])
+
   const onSubmit = async (data: CareerExperienceFormData) => {
-    console.log('Career form submitted with data:', data)
+    // Clean up data for current positions (remove end dates)
+    const cleanedData = {
+      ...data,
+      end_month: data.is_current ? undefined : data.end_month,
+      end_year: data.is_current ? undefined : data.end_year,
+    }
     
-    try {
-      setIsSubmitting(true)
-      setNotification(null)
-
-      console.log('Sending request to /api/features/profiles/career')
-      
-      const response = await fetch('/api/features/profiles/career', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+    console.log('Career form submitted with data:', cleanedData)
+    
+    // Use optimistic mutation - this provides instant UI feedback!
+    if (isEditMode && initialData) {
+      // Update existing career
+      updateCareerMutation.mutate({ id: initialData.id, ...cleanedData }, {
+        onSuccess: () => {
+          console.log('Career updated successfully with optimistic UI')
+          reset()
+          onSuccess() // Refresh parent component data
+          onClose()   // Close modal immediately
+        },
+        onError: (error) => {
+          console.error('Career update failed:', error)
+          // Error is automatically handled by the optimistic system
+        }
       })
-
-      console.log('Response status:', response.status)
-      console.log('Response ok:', response.ok)
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        console.error('API error response:', errorData)
-        throw new Error(errorData.error || 'Failed to add career experience')
-      }
-
-      const result = await response.json()
-      console.log('API success response:', result)
-
-      setNotification({
-        type: 'success',
-        message: 'Career experience added successfully!'
+    } else {
+      // Create new career
+      createCareerMutation.mutate(cleanedData, {
+        onSuccess: () => {
+          console.log('Career created successfully with optimistic UI')
+          reset()
+          onSuccess() // Refresh parent component data
+          onClose()   // Close modal immediately
+        },
+        onError: (error) => {
+          console.error('Career creation failed:', error)
+          // Error is automatically handled by the optimistic system
+        }
       })
-
-      reset()
-      setTimeout(() => {
-        console.log('Calling onSuccess and onClose')
-        onSuccess()
-        onClose()
-      }, 1500)
-
-    } catch (error) {
-      console.error('Form submission error:', error)
-      setNotification({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to add career experience'
-      })
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -104,8 +134,12 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
               <Briefcase className="h-5 w-5 text-blue-600" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Add Career Experience</h2>
-              <p className="text-sm text-gray-600">Share your professional background</p>
+              <h2 className="text-xl font-bold text-gray-900">
+                {isEditMode ? 'Edit Career Experience' : 'Add Career Experience'}
+              </h2>
+              <p className="text-sm text-gray-600">
+                {isEditMode ? 'Update your professional background' : 'Share your professional background'}
+              </p>
             </div>
           </div>
           <button
@@ -116,21 +150,12 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
           </button>
         </div>
 
-        {/* Notification */}
-        {notification && (
-          <div className={`mx-6 mt-4 p-4 rounded-lg ${
-            notification.type === 'success' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-          }`}>
-            <p className={`text-sm font-medium ${
-              notification.type === 'success' ? 'text-green-800' : 'text-red-800'
-            }`}>
-              {notification.message}
-            </p>
-          </div>
-        )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+        <form onSubmit={(e) => {
+          console.log('Form submit event triggered')
+          handleSubmit(onSubmit)(e)
+        }} className="p-6 space-y-6">
           {/* Job Details */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -289,23 +314,30 @@ export function CareerExperienceForm({ isOpen, onClose, onSuccess }: CareerExper
             <button
               type="button"
               onClick={onClose}
-              disabled={isSubmitting}
+              disabled={mutation.isPending}
               className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={mutation.isPending}
+              onClick={(e) => {
+                console.log('Submit button clicked', { 
+                  mode,
+                  isPending: mutation.isPending, 
+                  disabled: mutation.isPending 
+                })
+              }}
               className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {isSubmitting ? (
+              {mutation.isPending ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  Adding...
+                  {isEditMode ? 'Updating...' : 'Adding...'}
                 </>
               ) : (
-                'Add Experience'
+                isEditMode ? 'Update Experience' : 'Add Experience'
               )}
             </button>
           </div>
