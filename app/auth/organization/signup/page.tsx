@@ -167,7 +167,7 @@ export default function OrganizationSignupPage() {
       
       try {
         const supabase = createClient()
-        const { data: session, error } = await supabase.auth.verifyOtp({
+        const { error } = await supabase.auth.verifyOtp({
           email: sentToEmail,
           token: magicLinkToken,
           type: 'email'
