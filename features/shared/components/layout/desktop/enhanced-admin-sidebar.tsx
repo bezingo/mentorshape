@@ -19,8 +19,6 @@ import {
   Shuffle,
   Puzzle,
   Settings,
-  UserCheck,
-  GraduationCap,
   Crown
 } from 'lucide-react'
 

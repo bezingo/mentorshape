@@ -21,7 +21,7 @@ import { useAuth } from '@/providers/auth-provider'
 
 export function EnhancedOrgSidebar() {
   const pathname = usePathname()
-  const { user, signOut, loading } = useAuth()
+  const { signOut } = useAuth()
   const [showSignOutDialog, setShowSignOutDialog] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
 
@@ -183,10 +183,10 @@ export function EnhancedOrgSidebar() {
       <div className="p-4 border-t border-gray-200 space-y-3">
         <button
           onClick={() => setShowSignOutDialog(true)}
-          disabled={loading}
+          disabled={isSigningOut}
           className="w-full flex items-center gap-2 px-3 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 text-sm"
         >
-          {loading ? (
+          {isSigningOut ? (
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
           ) : (
             <>
@@ -216,7 +216,7 @@ export function EnhancedOrgSidebar() {
                 Sign Out of Organization
               </h3>
               <p className="text-gray-600 text-sm">
-                Are you sure you want to sign out? You'll need to authenticate again to access your organization dashboard.
+                Are you sure you want to sign out? You&apos;ll need to authenticate again to access your organization dashboard.
               </p>
             </div>
 

@@ -4,14 +4,12 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Brain, ArrowLeft } from 'lucide-react'
 import { OAuthButtons } from './oauth-buttons'
-import { useAuth } from '@/providers/auth-provider'
 
 interface SimpleSignupFormProps {
   initialIntent: 'mentee' | 'mentor' | 'both' | null
 }
 
 export function SignupForm({ initialIntent }: SimpleSignupFormProps) {
-  const { loading, error } = useAuth()
   const [userType, setUserType] = useState<'mentee' | 'mentor' | 'both'>(initialIntent || 'mentee')
 
   const getRoleInfo = (type: 'mentee' | 'mentor' | 'both') => {
@@ -91,12 +89,6 @@ export function SignupForm({ initialIntent }: SimpleSignupFormProps) {
         </div>
       )}
 
-      {/* Error Display */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
-          <p className="text-red-600 text-sm">{error}</p>
-        </div>
-      )}
 
       {/* Social Sign-up Only */}
       <OAuthButtons userType={userType} />

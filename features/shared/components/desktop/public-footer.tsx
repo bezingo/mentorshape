@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Brain, Mail, Phone, MapPin } from 'lucide-react'
+import { Brain, Mail } from 'lucide-react'
 
 export function PublicFooter() {
   return (

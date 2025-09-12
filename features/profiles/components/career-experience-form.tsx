@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { X, Briefcase, Building2, MapPin, Calendar } from 'lucide-react'
+import { X, Briefcase, Calendar } from 'lucide-react'
 import { 
   careerExperienceSchema, 
   type CareerExperienceFormData,

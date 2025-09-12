@@ -14,12 +14,9 @@ import {
   BarChart3,
   DollarSign,
   Share2,
-  ToggleLeft,
-  ToggleRight,
   LogOut,
   GraduationCap,
-  UserCheck,
-  AlertTriangle
+  UserCheck
 } from 'lucide-react'
 import { useAuth } from '@/providers/auth-provider'
 import { createClient } from '@/lib/supabase/client'
@@ -308,7 +305,7 @@ export function EnhancedUserSidebar() {
                 Sign Out
               </h3>
               <p className="text-gray-600 text-sm">
-                Are you sure you want to sign out? You'll need to log in again to access your mentorship dashboard.
+                Are you sure you want to sign out? You&apos;ll need to log in again to access your mentorship dashboard.
               </p>
             </div>
 

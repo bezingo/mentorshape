@@ -20,7 +20,7 @@ interface EnhancedTopbarProps {
 }
 
 export function EnhancedTopbar({ userRole }: EnhancedTopbarProps) {
-  const { user, signOut, loading } = useAuth()
+  const { user, signOut } = useAuth()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showSignOutDialog, setShowSignOutDialog] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)

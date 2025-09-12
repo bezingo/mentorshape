@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
 import { Bell, Search, Settings, User, LogOut, Shield, AlertTriangle } from 'lucide-react'
 import { useAuth } from '@/providers/auth-provider'
 
@@ -114,7 +113,7 @@ export function AdminHeader() {
                 Sign Out of Admin Portal
               </h3>
               <p className="text-gray-600 text-sm">
-                Are you sure you want to end your admin session? You'll need to authenticate again to access admin features.
+                Are you sure you want to end your admin session? You&apos;ll need to authenticate again to access admin features.
               </p>
             </div>
 

@@ -42,7 +42,7 @@ export async function middleware(req: NextRequest) {
             return req.cookies.getAll()
           },
           setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => 
+            cookiesToSet.forEach(({ name, value }) => 
               req.cookies.set(name, value)
             )
             supabaseResponse = NextResponse.next({
@@ -126,7 +126,7 @@ export async function middleware(req: NextRequest) {
       .eq('id', session.user.id)
       .single()
 
-    const isOrgAdmin = profile?.organization_users?.some((ou: any) => ou.role === 'admin')
+    const isOrgAdmin = profile?.organization_users?.some((ou: { role: string }) => ou.role === 'admin')
 
     if (!isOrgAdmin) {
       const redirectUrl = req.nextUrl.clone()
